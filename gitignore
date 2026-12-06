@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# PyInstaller / build output
+build/
+dist/
+dist_test/
+*.old.exe
+installer/output/
+PC_GameOptimizer_Setup/
+
+# Portable runtime data (never commit user data)
+data/
+backups/
+logs/
+*.log
+
+# Local shortcuts and editor files
+*.lnk
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+*.key
