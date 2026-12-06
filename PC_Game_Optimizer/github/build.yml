@@ -1,0 +1,73 @@
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Generate icon
+        run: python tools/generate_icon.py
+
+      - name: Build main executable
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --uac-admin `
+            --name "PC_Game_Optimizer" `
+            --icon "assets/app.ico" `
+            --add-data "assets;assets" `
+            --hidden-import PyQt6.QtSvg `
+            --hidden-import PyQt6.QtNetwork `
+            --hidden-import pynvml `
+            main.py
+
+      - name: Build rollback tool
+        run: |
+          pyinstaller --noconfirm --clean --onefile --console --uac-admin `
+            --name "RollbackTool" `
+            rollback_tweaks.py
+
+      - name: Assemble portable folder
+        shell: cmd
+        run: |
+          copy /Y rollback_tweaks.py dist\rollback_tweaks.py
+          copy /Y Rollback.bat dist\Rollback.bat
+          copy /Y README.md dist\README.md
+          xcopy /E /I /Y docs dist\docs
+          if not exist dist\data mkdir dist\data
+          if not exist dist\logs mkdir dist\logs
+          if not exist dist\backups mkdir dist\backups
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: PC_Game_Optimizer-portable
+          path: |
+            dist/PC_Game_Optimizer.exe
+            dist/RollbackTool.exe
+            dist/Rollback.bat
+            dist/rollback_tweaks.py
+            dist/README.md
+            dist/docs/screenshots/*.png
+          if-no-files-found: error
